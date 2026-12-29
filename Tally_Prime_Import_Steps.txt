@@ -1,0 +1,196 @@
+================================================================================
+STEP-BY-STEP GUIDE: IMPORTING THE 3 GENERATED FILES INTO TALLYPRIME
+================================================================================
+Company Name : METATECH BLASTER AND PAINTING LLP
+Script       : tally_converter.py
+Source File  : C:\Users\Shubham\Downloads\METATECHBLASTERINVOICE.xlsx
+
+--------------------------------------------------------------------------------
+THE 3 FILES GENERATED (in C:\Users\Shubham\Downloads\)
+--------------------------------------------------------------------------------
+1. Tally_Import_Data.xlsx
+   - Purpose : Verification / review spreadsheet (single sheet: "All_Invoices").
+   - Contains: All 66 read invoices (134 line items, blank row between bills),
+               Party Name, Address, GSTIN, State, Item Description, HSN/SAC,
+               Qty, Rate, Amount, CGST/SGST/IGST, Round Off, Invoice Total,
+               Status (OK / CHECK / SKIPPED), and Notes.
+   - Note    : This file is for YOUR review before importing. You do NOT import
+               this Excel file directly into TallyPrime.
+
+2. Tally_Party_Masters.xml
+   - Purpose : Creates Party Ledgers (under "Sundry Debtors", bill-wise ON,
+               with GSTIN & State) plus fixed ledgers:
+                 * Sales         (Sales Accounts)
+                 * Output CGST   (Duties & Taxes -> Central Tax)
+                 * Output SGST   (Duties & Taxes -> State Tax)
+                 * Output IGST   (Duties & Taxes -> Integrated Tax)
+                 * Round Off     (Indirect Expenses)
+   - Import  : FIRST (before vouchers).
+
+3. Tally_Vouchers.xml
+   - Purpose : Imports all 66 Sales vouchers (numbered 01/26-27 to 66/26-27)
+               with Party debit, Sales credit, CGST/SGST credit, Round Off,
+               and Bill-wise "New Ref" allocations.
+   - Format  : Accounting Voucher View (ledger totals per invoice).
+   - Import  : SECOND (after masters).
+
+
+================================================================================
+PRE-IMPORT CHECKLIST (DO THIS FIRST)
+================================================================================
+[ ] 1. Open TallyPrime and take a BACKUP of your company first:
+       - Press Alt + Y (Data) -> Backup
+       - Select company: METATECH BLASTER AND PAINTING LLP
+       - Choose a safe backup folder and press Enter to confirm.
+
+[ ] 2. Verify the Company Name matches EXACTLY:
+       - In tally_converter.py:
+           COMPANY_NAME = "METATECH BLASTER AND PAINTING LLP"
+       - Your open company in TallyPrime must have the exact same spelling.
+         (If different, update COMPANY_NAME and re-run tally_converter.py.)
+
+[ ] 3. Verify the Financial Year & GST settings in TallyPrime:
+       - Press F11 (Features) -> Enable Goods and Services Tax (GST) = Yes.
+       - Make sure the company period covers the invoice dates (FY 2026-27).
+
+[ ] 4. Confirm the Voucher Type "Sales" exists and allows manual numbering:
+       - Gateway of Tally -> Alter -> Voucher Type -> Sales
+       - Method of Voucher Numbering: Automatic (Manual Override) or Manual
+         (Recommended so Tally keeps 01/26-27, 02/26-27, ... instead of
+          replacing them with 1, 2, 3...)
+       - Prevent Duplicates: Yes (avoids duplicate imports).
+
+
+================================================================================
+STEP 1: REVIEW Tally_Import_Data.xlsx (DO NOT SKIP)
+================================================================================
+1. Open: C:\Users\Shubham\Downloads\Tally_Import_Data.xlsx
+2. Go to the "All_Invoices" sheet.
+3. Check the Status column:
+   - OK      : Read cleanly with no warnings.
+   - CHECK   : Read, but check the Notes column for warnings.
+   - SKIPPED : Not included in the XML files (currently 5 sheets skipped).
+               Read the Notes column to see why; fix those sheets manually
+               in TallyPrime if they are valid invoices.
+4. Confirm expected totals from the script run:
+   - Invoices read     : 66 of 71 sheets (5 skipped)
+   - Unique parties    : 11
+   - Total taxable     : 756,847.25
+   - Total GST         : 136,232.51
+   - Total invoice amt : 893,081.01
+5. Close Tally_Import_Data.xlsx after reviewing.
+
+
+================================================================================
+STEP 2: IMPORT MASTERS (Tally_Party_Masters.xml)
+================================================================================
+IMPORTANT: Always import MASTERS first, otherwise voucher import will fail
+for missing party, sales, or GST ledgers.
+
+1. Go to Gateway of Tally.
+2. Press Alt + O (Import) on the top menu -> select "Masters".
+   (Or: Alt + O -> Import -> Masters)
+3. Set the fields:
+   - File Path           : C:\Users\Shubham\Downloads
+   - File to Import      : Tally_Party_Masters.xml
+   - Behaviour of Import if exceptions exist : Ignore Duplicates
+                           (or "Modify with New Data" if updating existing
+                            party ledgers)
+4. Press Enter to start the import.
+5. Wait until import completes. TallyPrime will show the summary / log.
+6. Check if any errors appeared:
+   - Go to Gateway of Tally -> Display More Reports -> Exceptions /
+     Import log (or open the file "tally.imp" in your TallyPrime folder).
+7. Verify ledgers were created:
+   - Gateway of Tally -> Chart of Accounts -> Ledgers
+   - Confirm under "Sundry Debtors" all 11 party ledgers appear.
+   - Confirm "Sales", "Output CGST", "Output SGST", "Output IGST",
+     and "Round Off" exist.
+
+
+================================================================================
+STEP 3: IMPORT VOUCHERS (Tally_Vouchers.xml)
+================================================================================
+1. Go to Gateway of Tally.
+2. Press Alt + O (Import) on the top menu -> select "Transactions".
+   (In some TallyPrime screens: Import -> Data -> Vouchers.)
+3. Set the fields:
+   - File Path      : C:\Users\Shubham\Downloads
+   - File to Import : Tally_Vouchers.xml
+4. Press Enter to start the import.
+5. Wait for completion. Check for any exceptions or errors in the
+   on-screen summary (and in "tally.imp" inside your TallyPrime folder).
+
+
+================================================================================
+STEP 4: VERIFY IMPORTED DATA IN TALLYPRIME
+================================================================================
+1. Check Sales Register:
+   - Gateway of Tally -> Display More Reports -> Account Books
+     -> Sales Register
+   - Select the period covering FY 2026-27 (press Alt + F2 to change period).
+   - Compare TallyPrime totals against Step 1:
+       * Voucher count : 66 Sales vouchers (01/26-27 to 66/26-27)
+       * Taxable Sales : 756,847.25
+       * Total GST     : 136,232.51  (CGST + SGST)
+       * Grand Total   : 893,081.01
+
+2. Spot-check a few individual invoices:
+   - Open voucher 01/26-27, 04/26-27, and the last invoice (66/26-27).
+   - Check Date, Party Name, GSTIN, Sales amount, CGST, SGST, Round Off,
+     and Total.
+
+3. Check Outstanding / Bill-wise details:
+   - Gateway of Tally -> Display More Reports -> Statements of Accounts
+     -> Outstandings -> Receivables
+   - Confirm invoices appear with "New Ref" bill numbers (01/26-27, etc.).
+
+4. Check GST Report:
+   - Gateway of Tally -> Display More Reports -> GST Reports -> GSTR-1
+   - Verify B2B invoices appear with valid GSTINs and no "Uncertain
+     Transactions". (If any show under Uncertain Transactions, open them
+     to fix missing/invalid GSTIN or Place of Supply.)
+
+5. Enter the 5 skipped sheets (if needed):
+   - Check rows marked SKIPPED in Tally_Import_Data.xlsx and enter any
+     valid skipped invoices manually in TallyPrime.
+
+
+================================================================================
+TROUBLESHOOTING / COMMON ISSUES
+================================================================================
+1. "Company does not exist" / nothing imports:
+   - COMPANY_NAME in tally_converter.py does not match the open TallyPrime
+     company name exactly. Fix COMPANY_NAME (or set it to "") and re-run.
+
+2. "Ledger 'XYZ' does not exist":
+   - You imported Tally_Vouchers.xml before Tally_Party_Masters.xml.
+   - Import Tally_Party_Masters.xml first, then re-import Tally_Vouchers.xml.
+
+3. Duplicate vouchers created if imported twice:
+   - Restore your backup (Alt + Y -> Restore) or delete the duplicates,
+     set Voucher Type -> Prevent Duplicates = Yes, and import once.
+
+4. Invoice numbers changed to 1, 2, 3 instead of 01/26-27, 02/26-27:
+   - Change Sales Voucher Type numbering to "Automatic (Manual Override)"
+     or "Manual" BEFORE importing Tally_Vouchers.xml.
+
+5. Where to see detailed import errors:
+   - Open "tally.imp" in the TallyPrime installation folder (e.g.
+     C:\Program Files\TallyPrime\tally.imp) using Notepad.
+
+6. Need to see Stock Items, Qty, and Rate inside TallyPrime vouchers?
+   - Note that Tally_Vouchers.xml generated by tally_converter.py uses
+     Accounting Voucher View (Party / Sales / GST / Round Off ledgers).
+   - If you also want Stock Items, Qty, and Rate displayed on the voucher
+     screen (Item Invoice View), import masters + vouchers generated in
+     "Invoice Voucher View" instead.
+
+7. Re-running tally_converter.py after edits:
+   - Open Command Prompt / PowerShell in the script folder and run:
+       python tally_converter.py
+   - All 3 files will be regenerated in C:\Users\Shubham\Downloads\.
+
+================================================================================
+END OF GUIDE
+================================================================================
